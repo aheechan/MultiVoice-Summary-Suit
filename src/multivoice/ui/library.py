@@ -391,17 +391,39 @@ class LibraryDialog(QDialog):
             return
 
         added = updated = 0
+        list_fields = ("aliases", "sources", "related")
         for item in entries:
             term = (item or {}).get("term")
             if not term:
                 continue
             existing = self.lex.find(term)
             if existing is None:
-                self.lex.entries.append(item)
+                self.lex.entries.append(dict(item))
                 added += 1
-            else:
-                existing.update({k: v for k, v in item.items() if k != "term"})
-                updated += 1
+                continue
+            for key, value in item.items():
+                if key == "term":
+                    continue
+                if key in list_fields and isinstance(value, list):
+                    merged = list(dict.fromkeys(list(existing.get(key, [])) + value))
+                    existing[key] = merged
+                elif value not in (None, "", [], {}):
+                    # Never let an empty field wipe a better local value.
+                    existing[key] = value
+            updated += 1
+
+        pending_added = 0
+        if isinstance(payload, dict):
+            for item in payload.get("pending", []):
+                term = (item or {}).get("term")
+                if not term or any(p["term"] == term for p in self.lex.pending):
+                    continue
+                self.lex.pending.append(dict(item))
+                pending_added += 1
+            for name, summary in (payload.get("topics") or {}).items():
+                self.lex.topics.setdefault(name, summary)
+
         self.lex.save()
         self._reload_data()
-        self.status.setText(i18n.t("import_done", added=added, updated=updated))
+        self.status.setText(i18n.t("import_done_pending", added=added,
+                                   updated=updated, pending=pending_added))

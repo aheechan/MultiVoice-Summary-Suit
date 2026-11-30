@@ -43,10 +43,10 @@ def _api_key(provider: dict) -> str:
     return provider.get("api_key", "EMPTY")
 
 
-def _opener(url: str):
+def _opener(url: str, direct: bool = False):
     """Loopback and LAN endpoints must bypass the system proxy (VPN clients set one)."""
     host = urllib.parse.urlparse(url).hostname or ""
-    if _is_direct_host(host):
+    if direct or _is_direct_host(host):
         return urllib.request.build_opener(urllib.request.ProxyHandler({}))
     return urllib.request.build_opener()
 
@@ -79,7 +79,8 @@ def _call(
         },
         method="POST",
     )
-    with _opener(f"{base}/chat/completions").open(
+    with _opener(f"{base}/chat/completions",
+                 bool(provider.get("direct", False))).open(
         request, timeout=provider.get("timeout_s", 180)
     ) as resp:
         body = json.loads(resp.read().decode("utf-8"))

@@ -27,32 +27,21 @@ model = "audio/demucs-htdemucs-ft"
 temperature = 0.2
 # 推理型模型（如 Qwen3.5）必须关闭思考，否则正文为空
 thinking = false
-# 按顺序尝试，前一个失败自动回落
-order = ["local"]
-
-[[llm.providers]]
-name = "local"
-base_url = "http://127.0.0.1:8082/v1"
-model = "Qwen3.5-9B"
-api_key = "EMPTY"
-timeout_s = 180
-
-[[llm.providers]]
-name = "lan"
-base_url = "http://192.168.1.10:8000/v1"
-model = "your-lan-model"
-api_key = "EMPTY"
-timeout_s = 180
-enabled = false
-
-[[llm.providers]]
-name = "cloud"
-base_url = "https://api.deepseek.com/v1"
-# DeepSeek 官方 API（按账号实际可用版本填写，例如 deepseek-chat / deepseek-v4）
-model = "deepseek-chat"
-api_key_env = "DEEPSEEK_API_KEY"
-timeout_s = 120
-enabled = false
+# 模型来源只有一份事实来源：configs/providers.json（界面“管理模型来源”维护）。
+# 下面只是字段示例，实际不要在这里重复配置，否则两处会不一致。
+#
+# providers.json 里的一条记录形如：
+# {
+#   "name": "local",
+#   "base_url": "http://192.168.1.10:8000/v1",
+#   "model": "Qwen3.5-9B",
+#   "api_key": "",
+#   "timeout_s": 180,
+#   "enabled": true,
+#   "priority": 10,
+#   "direct": false
+# }
+# direct = true 表示强制直连（局域网地址默认直连；公网接口被本地代理掐断时勾选）。
 
 [verify]
 # 用维基百科核对人名、地名、事件、数字

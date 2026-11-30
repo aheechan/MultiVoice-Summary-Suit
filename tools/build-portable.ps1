@@ -36,8 +36,9 @@ robocopy @rc | Out-Null
 Write-Host "2/6 copying CPython runtime..."
 Copy-Tree $BasePython (Join-Path $Dist 'runtime\python')
 
-Write-Host "3/6 copying virtual environment..."
-Copy-Tree $Venv (Join-Path $Dist 'runtime\venv')
+Write-Host "3/6 installing dependencies into the bundled Python..."
+Copy-Tree (Join-Path $Venv 'Lib\site-packages') `
+          (Join-Path $Dist 'runtime\python\Lib\site-packages')
 
 Write-Host "4/6 copying FFmpeg..."
 Copy-Tree $Ffmpeg (Join-Path $Dist 'runtime\ffmpeg')

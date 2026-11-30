@@ -47,6 +47,10 @@ class ProviderEditDialog(QDialog):
         self.enabled = QCheckBox(i18n.t("enabled"))
         self.enabled.setChecked(bool((item or {}).get("enabled", True)))
 
+        self.direct = QCheckBox(i18n.t("direct_connection"))
+        self.direct.setChecked(bool((item or {}).get("direct", False)))
+        self.direct.setToolTip(i18n.t("direct_hint"))
+
         form.addRow(i18n.t("name"), self.name)
         form.addRow(i18n.t("base_url"), self.base_url)
         form.addRow(i18n.t("model"), self.model)
@@ -54,6 +58,7 @@ class ProviderEditDialog(QDialog):
         form.addRow(i18n.t("timeout"), self.timeout)
         form.addRow(i18n.t("api_key"), self.api_key)
         form.addRow(self.enabled)
+        form.addRow(self.direct)
         layout.addLayout(form)
 
         buttons = QDialogButtonBox(
@@ -72,6 +77,7 @@ class ProviderEditDialog(QDialog):
             "priority": self.priority.value(),
             "timeout_s": self.timeout.value(),
             "enabled": self.enabled.isChecked(),
+            "direct": self.direct.isChecked(),
         }
 
 

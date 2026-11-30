@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import urllib.error
@@ -7,6 +8,23 @@ import urllib.parse
 import urllib.request
 
 from .config import Config
+
+
+def _is_direct_host(host: str) -> bool:
+    """Loopback and LAN endpoints must bypass the system proxy.
+
+    VPN/proxy clients such as Clash register a 127.0.0.1 proxy in the Windows
+    registry; urllib then sends LAN requests to that proxy, which usually
+    refuses them (empty reply / RemoteDisconnected).
+    """
+    host = (host or "").strip("[]").lower()
+    if host == "localhost" or host.endswith(".local"):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return "." not in host
+    return ip.is_loopback or ip.is_private or ip.is_link_local
 
 
 def _providers(cfg: Config) -> list[dict]:
@@ -26,9 +44,9 @@ def _api_key(provider: dict) -> str:
 
 
 def _opener(url: str):
-    """Loopback endpoints must bypass the system proxy (VPN clients set one)."""
+    """Loopback and LAN endpoints must bypass the system proxy (VPN clients set one)."""
     host = urllib.parse.urlparse(url).hostname or ""
-    if host in ("127.0.0.1", "localhost", "::1", "0.0.0.0"):
+    if _is_direct_host(host):
         return urllib.request.build_opener(urllib.request.ProxyHandler({}))
     return urllib.request.build_opener()
 
@@ -92,8 +110,8 @@ def chat(
     for provider in _providers(cfg):
         try:
             return _call(provider, messages, temp, max_tokens, thinking)
-        except (urllib.error.URLError, TimeoutError, KeyError, json.JSONDecodeError,
-                RuntimeError) as exc:
+        except (urllib.error.URLError, TimeoutError, OSError, KeyError,
+                json.JSONDecodeError, RuntimeError) as exc:
             errors.append(f"{provider.get('name', '?')}: {exc}")
             continue
     raise RuntimeError("all LLM providers failed -> " + " | ".join(errors))

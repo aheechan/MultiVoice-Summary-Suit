@@ -91,14 +91,11 @@ class EntryEditDialog(QDialog):
             self.domain.addItem(i18n.t(label), value)
         self._select(self.domain, DOMAINS, entry.get("domain", "other"))
 
-        self.topic = QLineEdit(entry.get("topic", ""))
-
         form.addRow(i18n.t("term"), self.term)
         form.addRow(i18n.t("definition"), self.definition)
         form.addRow("English", self.en)
         form.addRow(i18n.t("category"), self.category)
         form.addRow(i18n.t("q_howlong"), self.domain)
-        form.addRow(i18n.t("topic"), self.topic)
         layout.addLayout(form)
 
         buttons = QDialogButtonBox(
@@ -120,7 +117,6 @@ class EntryEditDialog(QDialog):
             "en": self.en.text().strip(),
             "category": self.category.currentData(),
             "domain": self.domain.currentData(),
-            "topic": self.topic.text().strip(),
         }
 
 
@@ -323,7 +319,7 @@ class LibraryDialog(QDialog):
         old_term = entry["term"]
         if values["term"] and values["term"] != entry["term"]:
             entry["term"] = values["term"]
-        for key in ("definition", "en", "category", "domain", "topic"):
+        for key in ("definition", "en", "category", "domain"):
             entry[key] = values[key]
         self.lex.save()
         if old_term != entry["term"]:

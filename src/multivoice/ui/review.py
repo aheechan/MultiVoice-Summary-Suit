@@ -122,14 +122,6 @@ class TermEditDialog(QDialog):
                 radio.setChecked(True)
         layout.addWidget(domain_box)
 
-        topic_row = QHBoxLayout()
-        topic_row.addWidget(QLabel(i18n.t("topic")))
-        self.topic = QComboBox()
-        self.topic.setEditable(True)
-        self.topic.addItems(topics or ["deepseek", "网络热词"])
-        topic_row.addWidget(self.topic, 1)
-        layout.addLayout(topic_row)
-
         layout.addStretch(1)
 
         buttons = QDialogButtonBox(
@@ -172,7 +164,6 @@ class TermEditDialog(QDialog):
             "en": self._en,
             "category": self._checked_value(self.category_group),
             "domain": self._checked_value(self.domain_group),
-            "topic": self.topic.currentText().strip(),
         }
 
 
@@ -602,7 +593,11 @@ class ReviewDialog(QDialog):
                 if item["term"] == term:
                     reason = item.get("reason", "")
                     break
-            topic = reason.split(":", 1)[1] if reason.startswith("discovered:") else values["topic"]
+            topic = "网络热词"
+            if reason.startswith("discovered:"):
+                topic = reason.split(":", 1)[1]
+            elif reason.startswith("from-job"):
+                topic = "视频内容"
             self.lex.add(
                 values["term"],
                 definition=values["definition"],

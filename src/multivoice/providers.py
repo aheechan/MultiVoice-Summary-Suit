@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import json
 import urllib.error
 import urllib.parse
@@ -11,6 +12,18 @@ STORE = PROJECT_ROOT / "configs" / "providers.json"
 
 FIELDS = ("name", "base_url", "model", "api_key", "api_key_env",
           "timeout_s", "enabled", "priority")
+
+
+def _is_direct_host(host: str) -> bool:
+    """Loopback and LAN endpoints must bypass the system proxy."""
+    host = (host or "").strip("[]").lower()
+    if host == "localhost" or host.endswith(".local"):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return "." not in host
+    return ip.is_loopback or ip.is_private or ip.is_link_local
 
 
 def _defaults(cfg) -> list[dict]:
@@ -70,7 +83,7 @@ def reachable(cfg, timeout: float = 3.0) -> str:
 
 def _open(url: str, request: urllib.request.Request, timeout: float):
     host = urllib.parse.urlparse(url).hostname or ""
-    if host in ("127.0.0.1", "localhost", "::1", "0.0.0.0"):
+    if _is_direct_host(host):
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         return opener.open(request, timeout=timeout)
     return urllib.request.urlopen(request, timeout=timeout)
